@@ -20,7 +20,8 @@ app.use((req, res, next) => {
 });
 app.use(helmet());
 app.use(cors({ origin: config.corsOrigin }));
-app.use(express.json({ limit: '5mb' }));
+// Allow a bit more headroom for base64 media payloads
+app.use(express.json({ limit: '15mb' }));
 app.use(morgan('dev'));
 app.use(generalLimiter);
 

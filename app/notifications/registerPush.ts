@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
+import Constants from 'expo-constants';
 import { api } from '../api/client';
 
 export const registerForPushNotificationsAsync = async (): Promise<string | null> => {
@@ -12,7 +13,11 @@ export const registerForPushNotificationsAsync = async (): Promise<string | null
       finalStatus = status;
     }
     if (finalStatus !== 'granted') return null;
-    const tokenData = await Notifications.getExpoPushTokenAsync();
+    const projectId = Constants?.expoConfig?.extra?.eas?.projectId;
+    // Skip registering if projectId is missing or placeholder/invalid (avoids 400 errors)
+    const isValidUuid = typeof projectId === 'string' && /^[0-9a-fA-F-]{36}$/.test(projectId);
+    if (!isValidUuid) return null;
+    const tokenData = await Notifications.getExpoPushTokenAsync({ projectId });
     const token = tokenData.data;
     await api.post('/users/push-token', { token });
     return token;

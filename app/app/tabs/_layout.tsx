@@ -1,7 +1,8 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { useAuth } from '../../store/auth';
 import { Redirect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../../store/auth';
 
 export default function TabsLayout() {
   const { user, loading } = useAuth();
@@ -17,8 +18,20 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: '#90A4AE'
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Chats' }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Chats',
+          tabBarIcon: ({ color, size }) => <Ionicons name="chatbubble-ellipses-outline" color={color} size={size} />
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Profile',
+          tabBarIcon: ({ color, size }) => <Ionicons name="person-circle-outline" color={color} size={size} />
+        }}
+      />
     </Tabs>
   );
 }

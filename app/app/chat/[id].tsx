@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLocalSearchParams, useNavigation, useFocusEffect } from 'expo-router';
-import { View, Text, FlatList, StyleSheet, Alert, Image, Pressable } from 'react-native';
+import { View, Text, FlatList, StyleSheet, Alert, Image, Pressable, ActivityIndicator } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../../store/auth';
 import { useSocket } from '../../hooks/useSocket';
@@ -31,6 +31,7 @@ export default function ChatScreen() {
   const [displayMessages, setDisplayMessages] = useState<(Message & { plain: string; parsed?: any })[]>([]);
   const [sharedKey, setSharedKey] = useState<string | null>(null);
   const [conversationTitle, setConversationTitle] = useState<string>('Chat');
+  const [loading, setLoading] = useState(true);
   const { socket } = useSocket(conversationId ? [conversationId] : []);
 
   const fallbackKey = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='; // 32-byte zero key in base64
@@ -73,6 +74,7 @@ export default function ChatScreen() {
       navigation.setOptions({ title });
       const history = await fetchMessages(conversationId);
       setMessages(history || []);
+      setLoading(false);
     })();
   }, [conversationId, navigation]);
 
@@ -193,10 +195,15 @@ export default function ChatScreen() {
       Alert.alert('Permission needed', 'Allow photo access to send images.');
       return;
     }
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, base64: true, quality: 0.6 });
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      base64: true,
+      quality: 0.4
+    });
     if (result.canceled || !result.assets?.length) return;
     const asset = result.assets[0];
-    const dataUrl = `data:${asset.type || 'image/jpeg'};base64,${asset.base64}`;
+    const mime = asset.mimeType || 'image/jpeg';
+    const dataUrl = `data:${mime};base64,${asset.base64}`;
     const payload = JSON.stringify({ type: 'image', text: '', mediaUrl: dataUrl });
     if (!sharedKey || !conversationId) return;
     const { cipherText, nonce } = await encryptMessage(sharedKey, payload);
@@ -228,6 +235,12 @@ export default function ChatScreen() {
 
   return (
     <View style={styles.container}>
+      {loading && (
+        <View style={styles.loading}>
+          <ActivityIndicator color="#8CE0FF" />
+          <Text style={styles.loadingText}>Loading chat...</Text>
+        </View>
+      )}
       <FlatList
         data={displayMessages}
         keyExtractor={(item) => item._id}
@@ -266,6 +279,8 @@ export default function ChatScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0E1B2C' },
+  loading: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center', zIndex: 2, backgroundColor: 'rgba(14,27,44,0.6)' },
+  loadingText: { marginTop: 8, color: '#E3F2FD' },
   imageWrap: { paddingHorizontal: 12, marginVertical: 6 },
   image: { width: 220, height: 160, borderRadius: 12 },
   imageMine: { alignSelf: 'flex-end', borderWidth: 1, borderColor: '#2563EB' },
